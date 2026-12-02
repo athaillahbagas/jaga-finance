@@ -11,7 +11,7 @@ Financial planning dashboard for JAGA AI. The standalone `index.html` contains t
 
 ## Evidence boundaries
 
-The snapshot was assembled on 3 December 2026 WIB. Prices and cost estimates are planning inputs, not proven willingness to pay or achieved savings. The estimated 70-unit production batch has a Rp29.44M funding gap. The legacy billing model is shown only as historical reference because its sales timing differs from the current roadmap.
+The snapshot was assembled on 3 December 2026 WIB. Prices and cost estimates are planning inputs, not proven willingness to pay or achieved savings. The estimated 70-unit production batch exceeds its proposed allocation by Rp29.44M; this describes a budget gap, not secured funding. The legacy billing model is shown only as historical reference because its sales timing differs from the current roadmap. Customer cost estimates exclude applicable tax, shipping, installation and other unconfirmed charges; those charges are not asserted to be waived.
 
 ## Hosting
 
@@ -21,4 +21,4 @@ Scenario and presentation changes are local to each visitor browser. This is a s
 
 ## Verification
 
-Six financial arithmetic tests and authored-code checks passed. Browser verification is tracked separately; a successful build alone does not establish a working deployment.
+Six financial arithmetic tests and authored-code checks passed. Local browser review covered all four tabs, mobile and desktop layouts, light and dark themes, calculator inputs and reset, and source inspection. The 3 December UI revision simplifies Overview without changing financial inputs, formulas or provenance. A successful build alone does not establish a working deployment; public availability is verified after deployment.
