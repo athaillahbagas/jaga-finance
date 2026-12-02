@@ -1,3 +1,4 @@
+# Public jury dashboard build.
 name: Build public JAGA viewer
 run-name: Public viewer build ${{ github.sha }}
 on:
