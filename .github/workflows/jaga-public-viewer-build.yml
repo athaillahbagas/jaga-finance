@@ -1,4 +1,5 @@
 name: Build public JAGA viewer
+run-name: Public viewer build ${{ github.sha }}
 on:
   push:
     branches: [jaga-public-viewer-build]
