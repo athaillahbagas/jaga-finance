@@ -1,0 +1,75 @@
+name: Build public JAGA viewer
+on:
+  push:
+    branches: [jaga-public-viewer-build]
+    paths:
+      - source-bundle.tar.gz.b64
+      - .github/workflows/jaga-public-viewer-build.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jaga-public-viewer-source-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Extract reviewed source
+        run: |
+          python3 - <<'PY'
+          import base64, io, tarfile
+          from pathlib import Path
+          payload = base64.b64decode(Path('source-bundle.tar.gz.b64').read_text(), validate=False)
+          with tarfile.open(fileobj=io.BytesIO(payload), mode='r:gz') as archive:
+              for member in archive.getmembers():
+                  if not member.isfile() or member.name.startswith('/') or '..' in Path(member.name).parts:
+                      raise ValueError('Unexpected source archive entry')
+              archive.extractall('source', filter='data')
+          PY
+      - name: Install locked build dependencies
+        working-directory: source
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify protected scope and financial arithmetic
+        working-directory: source
+        run: |
+          node scripts/verify-protected-runtime.mjs
+          node --test src/content/dashboard/finance.test.mjs
+      - name: Build the authorized source
+        working-directory: source
+        run: npm run build
+      - name: Check single-file artifact
+        working-directory: source
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const bytes = fs.readFileSync('dist/index.html');
+          const html = bytes.toString('utf8');
+          const snapshot = JSON.parse(fs.readFileSync('src/data.json','utf8'));
+          if (!snapshot.publicViewer || snapshot.buildStatus !== 'complete') throw new Error('Public viewer not complete');
+          if (bytes.length < 100000 || !html.includes('data-app-snapshot-sha256')) throw new Error('Incomplete HTML artifact');
+          fs.writeFileSync('dist/build-verification.json', JSON.stringify({htmlBytes:bytes.length,htmlSha256:createHash('sha256').update(bytes).digest('hex'),snapshotSha256:createHash('sha256').update(fs.readFileSync('src/data.json')).digest('hex'),publicViewer:true},null,2));
+          JS
+          python3 - <<'PYMETA'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class HeadMetadata(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'meta' and dict(attrs).get('name') in {'data-app-local-thread', 'data-app-local-reference'}:
+                      raise ValueError('Local metadata must not be shipped')
+          HeadMetadata().feed(Path('dist/index.html').read_text())
+          PYMETA
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jaga-public-viewer
+          path: |
+            source/dist/index.html
+            source/dist/build-verification.json
+          retention-days: 3
+          if-no-files-found: error
